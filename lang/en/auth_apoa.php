@@ -293,6 +293,7 @@ $string['nomembershippending'] = "You currently are not a confirmed member of AP
 $string['federationlapsed'] = 'Your national orthopaedic association has not paid its APOA subscription. You are at risk of losing your APOA membership. {$a}';
 $string['federationexpired'] = 'Your national orthopaedic association is no longer a member of the APOA. {$a}';
 
+$string['federationquota_desc'] = 'Number of members this association is allotted as federation members of the APOA, based on the subscription it has paid.';
 $string['federationstatus_desc'] = 'Status of national associations APOA membership';
 $string['federationnotification_desc'] = 'Message displayed to federation fellows of this national orthopaedic association if status has lapsed or is expired.';
 $string['federationemailcopy'] = 'Copy all federation confirmation emails to';
