@@ -1065,11 +1065,23 @@ function auth_apoa_user_preferences(){
 function auth_apoa_extend_navigation_user_settings(navigation_node $navigation, $user, $usercontext, $course, $coursecontext) {
     global $USER;
 
-    // The preference can only be set by the user themselves.
-    if (isguestuser() || $user->id != $USER->id) {
+    if (isguestuser($user)) {
         return;
     }
-    if ($usernode = $navigation->find('useraccount', navigation_node::TYPE_CONTAINER)) {
+    $usernode = $navigation->find('useraccount', navigation_node::TYPE_CONTAINER);
+    if (!$usernode) {
+        return;
+    }
+
+    // Read-only view of the user's APOA preferences: their own, or another user's for those who can edit their profile.
+    $isself = $user->id == $USER->id;
+    if ($isself || has_capability('moodle/user:editprofile', $usercontext)) {
+        $usernode->add(get_string('apoapreferences', 'auth_apoa'),
+            new moodle_url('/auth/apoa/preferences.php', $isself ? [] : ['id' => $user->id]), navigation_node::TYPE_SETTING);
+    }
+
+    // The category preference can only be changed by the user themselves.
+    if ($isself) {
         $usernode->add(get_string('categorypreference', 'auth_apoa'),
             new moodle_url('/auth/apoa/categorypreference.php'), navigation_node::TYPE_SETTING);
     }
