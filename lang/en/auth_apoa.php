@@ -253,8 +253,9 @@ As an esteemed guest you will receive complimentary registration. To allow us to
 with instructions on how to provide the details we require.";
 $string['membershipcategoryrefresh'] = "Time between membership changes";
 $string['membershipcategoryrefresh_desc'] = "Minimum time users must wait between successful membership category change requests.";
-$string['membershipcategoryapprovalsheader'] = "Approval required for membership category";
-$string['membershipcategoryapprovals'] = "Choose whether each memebrship category doesn't require approval. Checking the box means that the chosen membership category DOES NOT require additional approval.";
+$string['membershipcategoryapprovalsheader'] = 'Membership category approvals';
+$string['membershipcategoryapprovals'] = 'Tick a membership category to skip approval for it: members who choose that category are approved automatically. Leave it unticked to require approval, so each request goes to the Membership Change Requests page (and, for federation and affiliate federation members, to their national association).';
+$string['membershipcategoryapproval_desc'] = 'Skip approval: approve {$a} members automatically.';
 $string['auth_apoarecaptcha_key'] = "Recaptcha enabled";
 $string['auth_apoarecaptcha_key_desc'] = "Choose whter";
 

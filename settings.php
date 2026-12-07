@@ -151,18 +151,28 @@ if ($ADMIN->fulltree) {
         
     }
 
+    $settings->add($page); 
+
+    // Membership category approvals. Ticked = members of that category are approved automatically.
+    // Setting names are unchanged (auth_apoa/membershipcategoryapproval<category>).
+
+    $page = new admin_settingpage('authapoamembershipcategoryapprovals',
+        get_string('membershipcategoryapprovalsheader', 'auth_apoa'), 'moodle/site:config');
+
     $page->add(new admin_setting_heading('auth_apoa/membershipcategoryapprovals',  new lang_string('membershipcategoryapprovalsheader', 'auth_apoa'),
         new lang_string('membershipcategoryapprovals', 'auth_apoa')));
-    
 
     $membershipcategoryfield = $DB->get_record('user_info_field', array('shortname' => 'membership_category'));
     $membershipcategories = explode("\n", $membershipcategoryfield->param1);
     
     foreach($membershipcategories as $category){
+        if (trim($category) === '') {
+            continue;
+        }
         $formattedsetting = strtolower(preg_replace('/[^A-Za-z]/', '', $category));
         $page->add(new admin_setting_configcheckbox('auth_apoa/membershipcategoryapproval' . $formattedsetting,
             $category,
-            '',
+            new lang_string('membershipcategoryapproval_desc', 'auth_apoa', $category),
             1));
     }
 
