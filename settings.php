@@ -25,6 +25,7 @@
 defined('MOODLE_INTERNAL') || die;
 
 require_once($CFG->dirroot .'/local/subscriptions/lib.php');
+require_once($CFG->dirroot .'/auth/apoa/lib.php');
 
 
 if ($ADMIN->fulltree) {
@@ -88,6 +89,12 @@ if ($ADMIN->fulltree) {
 
     $page = new admin_settingpage('authapoafederationsettings', get_string('federationsettings', 'auth_apoa'), 'moodle/site:config');
 
+    $page->add(new admin_setting_configtext('auth_apoa/federationemailcopy',
+        new lang_string('federationemailcopy', 'auth_apoa'),
+        new lang_string('federationemailcopy_desc', 'auth_apoa'),
+        '',
+        PARAM_EMAIL));
+
 
     $federationfield = $DB->get_record('user_info_field', array('shortname' => 'federation'));
     $federations = explode("\n", $federationfield->param1);
@@ -98,6 +105,18 @@ if ($ADMIN->fulltree) {
         $formattedsetting = strtolower(preg_replace('/[^A-Za-z]/', '', $federation));
 
         $page->add(new admin_setting_heading('auth_apoa/federationdiv' . $formattedsetting, $federation, $federation));
+
+        $page->add(new admin_setting_configtext('auth_apoa/federationname' . $formattedsetting,
+            $federation . " Federation Name",
+            new lang_string('federationname_desc', 'auth_apoa'),
+            '',
+            PARAM_TEXT));
+
+        $page->add(new admin_setting_configtext('auth_apoa/federationcode' . $formattedsetting,
+            $federation . " Membership Number Code",
+            new lang_string('federationcode_desc', 'auth_apoa'),
+            auth_apoa_default_federation_codes()[$formattedsetting] ?? '',
+            PARAM_ALPHANUM));
 
         $page->add(new admin_setting_configtext('auth_apoa/federationemail' . $formattedsetting,
             $federation . " Email Contact",
@@ -148,6 +167,63 @@ if ($ADMIN->fulltree) {
     }
 
     $settings->add($page); 
+
+    // Affiliate federation settings: the same per-organisation settings as federations,
+    // for the options of the association profile field. The copy address above applies to both.
+
+    $page = new admin_settingpage('authapoaaffiliatefederationsettings',
+        get_string('affiliatefederationsettings', 'auth_apoa'), 'moodle/site:config');
+
+    foreach(auth_apoa_federation_options('affiliatefederation') as $formattedsetting => $federation){
+
+        $page->add(new admin_setting_heading('auth_apoa/affiliatefederationdiv' . $formattedsetting, $federation, $federation));
+
+        $page->add(new admin_setting_configtext('auth_apoa/affiliatefederationname' . $formattedsetting,
+            $federation . " Affiliate Federation Name",
+            new lang_string('federationname_desc', 'auth_apoa'),
+            '',
+            PARAM_TEXT));
+
+        $page->add(new admin_setting_configtext('auth_apoa/affiliatefederationcode' . $formattedsetting,
+            $federation . " Membership Number Code",
+            new lang_string('federationcode_desc', 'auth_apoa'),
+            '',
+            PARAM_ALPHANUM));
+
+        $page->add(new admin_setting_configtext('auth_apoa/affiliatefederationemail' . $formattedsetting,
+            $federation . " Email Contact",
+            new lang_string('federationemail_desc', 'auth_apoa'),
+            '',
+            PARAM_EMAIL));
+
+        $statuses = [FEDERATION_ACTIVE => 'Active', 
+                     FEDERATION_LAPSED => 'Lapsed', 
+                     FEDERATION_INACTIVE => 'Inactive'];
+
+        // Defaults to Active so existing affiliate federations stay on the signup form.
+        $setting =  new admin_setting_configselect('auth_apoa/affiliatefederationstatus' . $formattedsetting, 
+                $federation . ' Status',
+                new lang_string('federationstatus_desc', 'auth_apoa'),
+                FEDERATION_ACTIVE,
+                $statuses
+        );
+        $setting->set_updatedcallback('auth_apoa_update_affiliate_federation_statuses');          
+        $page->add($setting);
+
+        $page->add(new admin_setting_configtext('auth_apoa/affiliatefederationquota' . $formattedsetting,
+            $federation . " Membership Quota",
+            new lang_string('federationquota_desc', 'auth_apoa'),
+            '',
+            PARAM_INT));
+
+        $page->add(new admin_setting_confightmleditor('auth_apoa/affiliatefederationnotification' . $formattedsetting,
+            $federation . " Notification",
+            new lang_string('federationnotification_desc', 'auth_apoa'),
+            '',
+            PARAM_RAW));
+    }
+
+    $settings->add($page);
 
 
     //chapter settings

@@ -35,6 +35,111 @@ define('FEDERATION_ACTIVE', 0);
 define('FEDERATION_LAPSED', 1);
 define('FEDERATION_INACTIVE', 2);
 
+/**
+ * Federation types. Both work the same way; they differ only in the membership category,
+ * the profile field holding the organisation, the prefix of their settings and their cohort.
+ *
+ * Settings are auth_apoa/<prefix><setting><key>, e.g. federationemailaustralia or
+ * affiliatefederationemailfemecot, where <key> is the formatted option (see auth_apoa_federation_key()).
+ *
+ * @return array type => [category, profilefield, prefix, cohortid]
+ */
+function auth_apoa_federation_types() {
+    return [
+        'federation' => [
+            'category' => 'Federation Fellow',
+            'profilefield' => 'federation',
+            'prefix' => 'federation',
+            'cohortid' => 22,
+        ],
+        'affiliatefederation' => [
+            'category' => 'Affiliate Federation Fellow',
+            'profilefield' => 'association',
+            'prefix' => 'affiliatefederation',
+            'cohortid' => 29,
+        ],
+    ];
+}
+
+/**
+ * Default membership number codes for federations (ISO country codes), by federation key.
+ * Used as setting defaults; each can be changed on the Federation settings page.
+ *
+ * @return string[]
+ */
+function auth_apoa_default_federation_codes() {
+    return [
+        'australia' => 'AU', 'bangladesh' => 'BD', 'brunei' => 'BN', 'cambodia' => 'KH', 'china' => 'CN',
+        'hongkong' => 'HK', 'india' => 'IN', 'indonesia' => 'ID', 'japan' => 'JP', 'kazakhstan' => 'KZ',
+        'korea' => 'KR', 'malaysia' => 'MY', 'myanmar' => 'MM', 'nepal' => 'NP', 'newzealand' => 'NZ',
+        'oman' => 'OM', 'pakistan' => 'PK', 'philippines' => 'PH', 'saudiarabia' => 'SA', 'singapore' => 'SG',
+        'srilanka' => 'LK', 'taiwan' => 'TW', 'thailand' => 'TH', 'trkiye' => 'TR', 'uae' => 'AE',
+        'vietnam' => 'VN',
+    ];
+}
+
+/**
+ * Code added after the membership number prefix for federation and affiliate federation members,
+ * e.g. "AU" so FM becomes FMAU. Empty for other categories or when no code is set.
+ *
+ * @param int $userid
+ * @param string|null $category membership category; looked up from the profile if null
+ * @return string
+ */
+function auth_apoa_membership_number_code($userid, $category = null) {
+    global $CFG;
+    require_once($CFG->dirroot . '/user/profile/lib.php');
+
+    $profile = profile_user_record($userid, false);
+    if ($category === null) {
+        $category = $profile->membership_category ?? '';
+    }
+    foreach (auth_apoa_federation_types() as $typeinfo) {
+        if ($category == $typeinfo['category']) {
+            $key = auth_apoa_federation_key($profile->{$typeinfo['profilefield']} ?? '');
+            if ($key === '') {
+                return '';
+            }
+            return strtoupper(trim((string)get_config('auth_apoa', $typeinfo['prefix'] . 'code' . $key)));
+        }
+    }
+    return '';
+}
+
+/**
+ * Settings key for a federation option, e.g. "Hong Kong" => "hongkong".
+ *
+ * @param string $option
+ * @return string
+ */
+function auth_apoa_federation_key($option) {
+    return strtolower(preg_replace('/[^A-Za-z]/', '', (string)$option));
+}
+
+/**
+ * The organisations of a federation type, from its profile field menu options.
+ *
+ * @param string $type key of auth_apoa_federation_types()
+ * @return string[] key => option
+ */
+function auth_apoa_federation_options($type) {
+    global $DB;
+
+    $types = auth_apoa_federation_types();
+    $options = [];
+    $field = $DB->get_record('user_info_field', ['shortname' => $types[$type]['profilefield']], 'param1');
+    if ($field) {
+        foreach (explode("\n", $field->param1) as $option) {
+            $option = trim($option);
+            if ($option === '' || $option === 'None') {
+                continue;
+            }
+            $options[auth_apoa_federation_key($option)] = $option;
+        }
+    }
+    return $options;
+}
+
 // Categories a user can choose as their preference when purchasing a subscription.
 define('PREFERABLE_MEMBERSHIP_CATEGORIES', array(
     'fellow' => 'Fellow',
@@ -87,7 +192,8 @@ function is_membership_category_approved(){
             $federation = $profile->federation;
             $membershipfields = array('membership_category_approved' => $membership_category_approved,
                     'membership_category' => $membership_category,
-                    'federation' => $federation);
+                    'federation' => $federation,
+                    'association' => $profile->association ?? '');
             $cache->set($cachekey, $membershipfields);
             return $membershipfields;
         }
@@ -259,6 +365,57 @@ function approve_membership_category($requestid, $secret){
 }
 
 /**
+ * Notify membership approvers that a new approval request is waiting.
+ *
+ * Recipients are users with tool/apoausers:approvemembershipchanges in the system context;
+ * if nobody has it, site admins are notified instead.
+ *
+ * @param stdClass $user the member who made the request
+ * @param stdClass $request the auth_apoa_membershipchanges record
+ * @param bool $federationemailed whether the national association was emailed to confirm
+ * @return void
+ */
+function auth_apoa_notify_new_approval_request($user, $request, $federationemailed = false) {
+    $capability = 'tool/apoausers:approvemembershipchanges';
+    $recipients = [];
+    if (get_capability_info($capability)) {
+        $recipients = get_users_by_capability(context_system::instance(), $capability, 'u.*');
+    }
+    if (empty($recipients)) {
+        $recipients = get_admins();
+    }
+
+    $url = new moodle_url('/admin/tool/apoausers/membershipcategoryrequests.php');
+    $a = new stdClass();
+    $a->fullname = fullname($user);
+    $a->email = $user->email;
+    $a->category = $request->newcategory;
+    $a->extradata = $request->extradata ?? '';
+    $a->status = $federationemailed
+        ? get_string('pendingfederationapproval', 'auth_apoa')
+        : get_string('pendingapoaapproval', 'auth_apoa');
+    $a->url = $url->out(false);
+
+    foreach ($recipients as $recipient) {
+        $message = new \core\message\message();
+        $message->courseid          = SITEID;
+        $message->component         = 'auth_apoa';
+        $message->name              = 'new_approval_request';
+        $message->userfrom          = core_user::get_noreply_user();
+        $message->userto            = $recipient;
+        $message->subject           = get_string('newapprovalrequestsubject', 'auth_apoa', $a);
+        $message->fullmessagehtml   = get_string('newapprovalrequestbody', 'auth_apoa', $a);
+        $message->fullmessage       = html_to_text($message->fullmessagehtml);
+        $message->fullmessageformat = FORMAT_HTML;
+        $message->smallmessage      = $message->subject;
+        $message->notification      = 1;
+        $message->contexturl        = $a->url;
+        $message->contexturlname    = get_string('membershipchangerequests', 'auth_apoa');
+        message_send($message);
+    }
+}
+
+/**
  * Send a message from one user to another. Will be delivered according to the message recipients messaging preferences
  *
  * @param object $userfrom the message sender
@@ -387,6 +544,47 @@ function send_accept_trigger(){
     
 }
 
+/**
+ * Set the current user up as a (affiliate) federation member and create their approval request.
+ *
+ * The request auto-approves if they are on the federation members list; otherwise it is left
+ * pending and the organisation's contact (and the copy address) is emailed if one is set.
+ *
+ * @param string $type key of auth_apoa_federation_types()
+ * @param string $value the organisation chosen (profile field option)
+ * @param bool $consent whether they consented to their name being shared
+ */
+function auth_apoa_join_federation($type, $value, $consent) {
+    global $USER;
+
+    $types = auth_apoa_federation_types();
+    $category = $types[$type]['category'];
+    $profilefield = $types[$type]['profilefield'];
+
+    $previous = profile_user_record($USER->id, false);
+
+    profile_save_custom_fields($USER->id, array(
+        'membership_category' => $category,
+        $profilefield => $value,
+        'membership_category_approved' => 0,
+        'membership_expires' => 0
+    ));
+
+    // Record consent to share their name with the national association (time given).
+    if ($consent) {
+        set_user_preference('auth_apoa_federation_consent', time());
+    }
+
+    $request = new stdClass();
+    $request->{'profile_field_' . $profilefield} = $value;
+    $request->previouscategory = $previous->membership_category ?? null;
+    $request->previouslyapproved = $previous->membership_category_approved ?? 0;
+    $categoryclass = membership_category_class($category);
+    if ($categoryclass->add_approval_request($request, $USER)) {
+        profile_save_custom_fields($USER->id, array('membership_category_approved' => 1));
+    }
+}
+
 function process_subscriptions_form_1($formdata) {
 
     global $USER;
@@ -394,25 +592,13 @@ function process_subscriptions_form_1($formdata) {
     if($formdata->alternative_membership) {
         if($formdata->alternative_membership_option == 'federation'){
             if($value = $formdata->alternative_membership_federation) {
-                $profile_field = array (
-                    'membership_category' => 'Federation Fellow',
-                    'federation' => $value,
-                    'membership_category_approved' => 0,
-                    'membership_expires' => 0
-                );
-                profile_save_custom_fields($USER->id, $profile_field);
+                auth_apoa_join_federation('federation', $value, !empty($formdata->federation_consent));
                 return false;
             }
         }
         else if ($formdata->alternative_membership_option == 'affiliatefederation') {
             if($value = $formdata->alternative_membership_associate) {
-                $profile_field = array (
-                    'membership_category' => 'Affiliate Federation Fellow',
-                    'association' => $value,
-                    'membership_category_approved' => 0,
-                    'membership_expires' => 0
-                );
-                profile_save_custom_fields($USER->id, $profile_field);
+                auth_apoa_join_federation('affiliatefederation', $value, !empty($formdata->federation_consent));
                 return false;
             }
         }
@@ -678,11 +864,39 @@ function create_chapter_dynamic_cohort_rules($country) {
 
 
 function auth_apoa_update_federation_statuses($setting) {
-    global $DB; 
-    
-    $federation = str_replace('s_auth_apoa_federationstatus', '', $setting);
-    $status = get_config('auth_apoa', 'federationstatus' . $federation);
-    $federation = country_to_federation($federation);
+    $key = str_replace('s_auth_apoa_federationstatus', '', $setting);
+    auth_apoa_update_federation_cohort_rules('federation', $key);
+}
+
+/**
+ * Status setting callback for affiliate federations.
+ *
+ * @param string $setting full setting name, s_auth_apoa_affiliatefederationstatus<key>
+ */
+function auth_apoa_update_affiliate_federation_statuses($setting) {
+    $key = str_replace('s_auth_apoa_affiliatefederationstatus', '', $setting);
+    auth_apoa_update_federation_cohort_rules('affiliatefederation', $key);
+}
+
+/**
+ * Add or remove the profile cohort rules for one (affiliate) federation, following its status:
+ * active/lapsed members are added to the type's cohort, an inactive organisation's rules are removed.
+ *
+ * @param string $type key of auth_apoa_federation_types()
+ * @param string $key formatted organisation key
+ */
+function auth_apoa_update_federation_cohort_rules($type, $key) {
+    global $DB;
+
+    $types = auth_apoa_federation_types();
+    $typeinfo = $types[$type];
+
+    $status = get_config('auth_apoa', $typeinfo['prefix'] . 'status' . $key);
+    if ($type == 'federation') {
+        $federation = country_to_federation($key);
+    } else {
+        $federation = auth_apoa_federation_options($type)[$key] ?? '';
+    }
 
     if(!$federation) {
         return;
@@ -691,7 +905,7 @@ function auth_apoa_update_federation_statuses($setting) {
     $lastruleorder = $DB->get_record_sql("SELECT MAX(sortorder) as total FROM {local_profilecohort}");
     $totalrules = $lastruleorder->total;
 
-    $federationfield = profile_get_custom_field_data_by_shortname('federation');
+    $federationfield = profile_get_custom_field_data_by_shortname($typeinfo['profilefield']);
     $categoryfield =   profile_get_custom_field_data_by_shortname('membership_category');
     $approvedfield =   profile_get_custom_field_data_by_shortname('membership_category_approved');
 
@@ -731,15 +945,15 @@ function auth_apoa_update_federation_statuses($setting) {
             $ruleone->fieldid = $federationfield->id;
             $ruleone->matchtype = NULL;
             $ruleone->matchvalue = $federation;
-            $ruleone->value = 22;
+            $ruleone->value = $typeinfo['cohortid'];
             $ruleone->sortorder = $totalrules+1;    
             $ruleone->andnextrule = 1;
 
             $ruletwo = new stdClass();
             $ruletwo->fieldid = $categoryfield->id;
             $ruletwo->matchtype = NULL;
-            $ruletwo->matchvalue = "Federation Fellow";
-            $ruletwo->value = 22;
+            $ruletwo->matchvalue = $typeinfo['category'];
+            $ruletwo->value = $typeinfo['cohortid'];
             $ruletwo->sortorder = $totalrules+2;
             $ruletwo->andnextrule = 1;
 
@@ -747,7 +961,7 @@ function auth_apoa_update_federation_statuses($setting) {
             $rulethree->fieldid = $approvedfield->id;
             $rulethree->matchtype = NULL;
             $rulethree->matchvalue = 1;
-            $rulethree->value = 22;
+            $rulethree->value = $typeinfo['cohortid'];
             $rulethree->sortorder = $totalrules+3;
             $rulethree->andnextrule = 0;
             $DB->insert_records('local_profilecohort', [$ruleone, $ruletwo, $rulethree]);
@@ -775,10 +989,18 @@ function auth_apoa_display_notification_before_main(){
 
     $membershipfields = is_membership_category_approved();
     
-    if($membershipfields['membership_category'] == "Federation Fellow"){
-        $federation = strtolower(preg_replace('/[^A-Za-z]/', '', $membershipfields['federation']));
-        if($status = get_config('auth_apoa', "federationstatus$federation")){
-            $notification = format_text(get_config('auth_apoa', "federationnotification$federation"));
+    // Federation and affiliate federation members: banner depends on their organisation's status.
+    $federationtype = null;
+    foreach (auth_apoa_federation_types() as $typeinfo) {
+        if ($membershipfields['membership_category'] == $typeinfo['category']) {
+            $federationtype = $typeinfo;
+        }
+    }
+    if($federationtype){
+        $prefix = $federationtype['prefix'];
+        $federation = auth_apoa_federation_key($membershipfields[$federationtype['profilefield']] ?? '');
+        if($status = get_config('auth_apoa', "{$prefix}status$federation")){
+            $notification = format_text(get_config('auth_apoa', "{$prefix}notification$federation"));
             switch ($status) {
                 case FEDERATION_ACTIVE:
                     if($membershipfields['membership_category_approved']){

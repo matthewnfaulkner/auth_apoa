@@ -56,7 +56,7 @@ $string['federationemailalreadysent'] = "Your federation has already been notifi
 please allow them time to confirm your membership.";
 $string['federationconfirmed'] = "{$a} has been approved as a federation member of the APOA.";
 $string['federationemailconfirm'] = 'Confirm your account';
-$string['federationemailconfirmation'] = 'Hi,
+$string['federationemailconfirmation'] = 'This is an automated message from the Asia Pacific Orthopaedic Association to the secretariat of {$a->federation}.
 
 A new account has been requested at \'{$a->sitename}\'
 for {$a->fullname}. They have done so as a member of your federation.
@@ -65,7 +65,7 @@ Can you please confirm this user is a member of your organisation and then pleas
 
 <a href="{$a->link}"> Confirm Federation Member</a>
 
-This will confirm his membership of the Asia Pacific Orthopeadic Association as a Federation member.
+This will confirm their membership of the Asia Pacific Orthopaedic Association as a Federation member.
 
 In most mail programs, this should appear as a blue link
 which you can just click on.  If that doesn\'t work,
@@ -75,7 +75,7 @@ line at the top of your web browser window.
 If you need help, please contact the site administrator,
 {$a->admin}';
 $string['federationemailconfirmationresend'] = 'Resend federation confirmation email';
-$string['federationemailconfirmationsubject'] = '{$a}: federation memebership confirmation';
+$string['federationemailconfirmationsubject'] = '{$a}: federation membership confirmation';
 $string['federationemailconfirmsent'] = '<p>An email should have been sent to your federations email at <b>{$a}</b></p>
    <p>It contains easy instructions for them to confirm your federation membership.</p>
    <p>If you continue to have difficulty, contact the site administrator.</p>';
@@ -275,6 +275,13 @@ $string['syncfederationmembers'] = 'Synchronize federation members with apoaonli
 
 $string['membershipchangednotapproved'] = 'Membership Category change to federation member denied, no record of user in federation members';
 $string['membershipchangedapproved'] = 'Membership Category changed to federation fellow successfully';
+$string['pendingapoaapproval'] = 'Membership Category change pending approval by APOA (no national association contact set)';
+$string['messageprovider:new_approval_request'] = 'New membership approval request';
+$string['membershipchangerequests'] = 'Membership change requests';
+$string['newapprovalrequestsubject'] = 'New membership approval request: {$a->fullname} ({$a->category})';
+$string['newapprovalrequestbody'] = '<p>{$a->fullname} ({$a->email}) has requested membership as <strong>{$a->category}</strong> {$a->extradata}.</p>
+<p>Status: {$a->status}</p>
+<p><a href="{$a->url}">View membership change requests</a></p>';
 $string['pendingfederationapproval'] = 'Membership Category change pending approval by federation';
 $string['federationmembershipexpired'] = 'The records we have from your federation indicate your membership to your federation has expired.';
 
@@ -287,12 +294,17 @@ $string['federationexpired'] = 'Your national orthopaedic association is no long
 
 $string['federationstatus_desc'] = 'Status of national associations APOA membership';
 $string['federationnotification_desc'] = 'Message displayed to federation fellows of this national orthopaedic association if status has lapsed or is expired.';
+$string['federationemailcopy'] = 'Copy all federation confirmation emails to';
+$string['federationemailcopy_desc'] = 'If set, this address receives a copy of every federation confirmation email sent to a national association contact, for all federations. The copy includes the confirm link.';
+$string['federationname_desc'] = 'Full name of the national association, e.g. "Australian Orthopaedic Association". Leave blank to use the country name. Available in the federation confirmation email as {$a->federationname}.';
+$string['federationcode_desc'] = 'Added after the membership number prefix for this organisation\'s members, e.g. AU turns FM1234 into FMAU1234. Leave blank for no code.';
 $string['federationemail_desc'] = 'Email address of national assocation, if present approval requests are sent to this email address.';
 
 $string['authapoasettings'] = 'APOA Authentication Settings';
 $string['generalsettings'] = 'General Settings';
 $string['subscriptionmappings'] = 'Subscription Mappings';
 $string['federationsettings'] = 'Federation Settings';
+$string['affiliatefederationsettings'] = 'Affiliate Federation Settings';
 $string['chaptersettings'] = 'Chapter Settings';
 $string['chapters'] = 'APOA Chapters';
 $string['chapters_desc'] = 'Select the countries that have APOA Chapters';
@@ -330,6 +342,8 @@ $string['alternative_membership_options_desc'] = '<h5>Additional ways to join th
    If you select one of these options, your membership to the respective orgnaistaion will have to be confirmed before 
    you are recognised as a member of APOA.';
 
+$string['federationconsent'] = 'I consent to the APOA sharing my name with my national association so they can confirm my membership.';
+$string['federationconsentrequired'] = 'You must consent to your name being shared with your national association to join as a Federation Member.';
 $string['alternative_membership_options_enable'] = 'Choose Other Membership Option.';
 
 $string['federationnotselected'] = 'Federation not selected.';

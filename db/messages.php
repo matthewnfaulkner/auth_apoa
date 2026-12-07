@@ -25,5 +25,13 @@
 $messageproviders = array (
 
     'membership_change_notification' => array(),
+
+    // Sent to membership approvers when a new approval request is waiting. Off by default; users opt in.
+    'new_approval_request' => array(
+        'defaults' => array(
+            'popup' => MESSAGE_PERMITTED,
+            'email' => MESSAGE_PERMITTED,
+        ),
+    ),
     
 );

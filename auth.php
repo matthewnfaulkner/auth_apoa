@@ -373,6 +373,7 @@ function send_federation_confirm_to_user($user) {
         $data->sitename  = format_string($site->fullname);
         $data->admin     = generate_email_signoff();
         $data->fullname  = fullname($user);
+        $data->federationname = $this->get_federation_name($federation);
         $subject = get_string('federationemailconfirmationsubject', 'auth_apoa', format_string($site->fullname));
 
         if(!$federationemail = get_config('auth_apoa', 'federationemail'.$federation)){
@@ -399,11 +400,52 @@ function send_federation_confirm_to_user($user) {
 
         $data->link = $confirmationpath . ( $hasquerystring ? '&' : '?') . 'data='. $user->secret .'/'. $username;
 
-        $message     = get_string('federationemailconfirmation', '', $data);
+        $message     = get_string('federationemailconfirmation', 'auth_apoa', $data);
         $messagehtml = text_to_html(get_string('federationemailconfirmation', 'auth_apoa', $data), false, false, true);
 
         // Directly email rather than using the messaging system to ensure its not routed to a popup or jabber.
-        return $this->email_to_federation($user, $federationemail, $supportuser, $subject, $message, $messagehtml);
+        $sent = $this->email_to_federation($user, $federationemail, $supportuser, $subject, $message, $messagehtml);
+        $this->email_federation_copy($user, $supportuser, $subject, $message, $messagehtml);
+        return $sent;
+    }
+
+    /**
+     * Display name of a federation or affiliate federation: its <type>name<key> setting if set,
+     * otherwise the option from its profile field (e.g. "Australia").
+     *
+     * @param string $federation formatted key, e.g. "australia"
+     * @param string $type key of auth_apoa_federation_types()
+     * @return string
+     */
+    function get_federation_name($federation, $type = 'federation') {
+        global $CFG;
+        require_once($CFG->dirroot . '/auth/apoa/lib.php');
+
+        $name = trim((string)get_config('auth_apoa', $type . 'name' . $federation));
+        if ($name !== '') {
+            return $name;
+        }
+        $options = auth_apoa_federation_options($type);
+        return $options[$federation] ?? $federation;
+    }
+
+    /**
+     * Send a copy of a federation confirmation email to the address in the
+     * auth_apoa/federationemailcopy setting, if one is set.
+     *
+     * @param stdClass $user the member the email is about
+     * @param stdClass $from sender
+     * @param string $subject
+     * @param string $message plain text body
+     * @param string $messagehtml html body
+     * @return bool true if a copy was sent
+     */
+    function email_federation_copy($user, $from, $subject, $message, $messagehtml) {
+        $copyemail = trim((string)get_config('auth_apoa', 'federationemailcopy'));
+        if ($copyemail === '' || !validate_email($copyemail)) {
+            return false;
+        }
+        return $this->email_to_federation($user, $copyemail, $from, $subject, $message, $messagehtml);
     }
 
         /**
@@ -413,7 +455,8 @@ function send_federation_confirm_to_user($user) {
      * @param string $confirmationurl user confirmation URL
      * @return bool Returns true if mail was sent OK and false if there was an error.
      */
-    function membership_category_send_confirmation_email_to_federation($user, $federation, $confirmationurl = null, $requestid, $secret) {
+    function membership_category_send_confirmation_email_to_federation($user, $federation, $confirmationurl, $requestid, $secret,
+            $type = 'federation') {
         global $CFG;
 
         $site = get_site();
@@ -423,9 +466,10 @@ function send_federation_confirm_to_user($user) {
         $data->sitename  = format_string($site->fullname);
         $data->admin     = generate_email_signoff();
         $data->fullname  = fullname($user);
+        $data->federationname = $this->get_federation_name($federation, $type);
         $subject = get_string('federationemailconfirmationsubject', 'auth_apoa', format_string($site->fullname));
 
-        if(!$federationemail = get_config('auth_apoa', 'federationemail'.$federation)){
+        if(!$federationemail = get_config('auth_apoa', $type . 'email' . $federation)){
             return;
         }
 
@@ -449,11 +493,13 @@ function send_federation_confirm_to_user($user) {
 
         $data->link = $confirmationpath . ( $hasquerystring ? '&' : '?') . 'data='. $secret .'/'. $requestid;
 
-        $message     = get_string('federationemailconfirmation', '', $data);
+        $message     = get_string('federationemailconfirmation', 'auth_apoa', $data);
         $messagehtml = text_to_html(get_string('federationemailconfirmation', 'auth_apoa', $data), false, false, true);
 
         // Directly email rather than using the messaging system to ensure its not routed to a popup or jabber.
-        return $this->email_to_federation($user, $federationemail, $supportuser, $subject, $message, $messagehtml);
+        $sent = $this->email_to_federation($user, $federationemail, $supportuser, $subject, $message, $messagehtml);
+        $this->email_federation_copy($user, $supportuser, $subject, $message, $messagehtml);
+        return $sent;
     }
     /**
  * Send an email to a specified user
@@ -874,7 +920,18 @@ function email_to_federation($user, $to,  $from, $subject, $messagetext, $messag
         $profilefields = $user->profile;
         $categoryclass = membership_category_class($profilefields['membership_category']);
         if(!$categoryclass->approve()){
-            $approvalneeded = $categoryclass->add_approval_request(new stdClass(), $user);
+            // Pass the federation chosen at signup so the national association contact is emailed
+            // (or the user is auto-approved if already on the federation members list).
+            $formdata = new stdClass();
+            $formdata->profile_field_federation = $profilefields['federation'] ?? '';
+            $formdata->profile_field_association = $profilefields['association'] ?? '';
+            $approved = $categoryclass->add_approval_request($formdata, $user);
+            // Only federationfellow (and affiliatefederationfellow) returns 1 to mean "approved" (found on the members list);
+            // the base class returns 1 just for recording the request.
+            if($approved && $categoryclass instanceof \auth_apoa\membershipcategory\federationfellow){
+                $user->profile_field_membership_category_approved = 1;
+                profile_save_data($user);
+            }
         }else{
             $user->profile_field_membership_category_approved = 1;
             profile_save_data($user);

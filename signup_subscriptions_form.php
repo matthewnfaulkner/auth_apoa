@@ -130,6 +130,10 @@ class signup_subscriptions_form1 extends \moodleform {
             if(!$association || $association == 'None') {
                 continue;
             }
+            // Same as federations: only show affiliate federations whose status is Active.
+            if(get_config('auth_apoa', 'affiliatefederationstatus' . auth_apoa_federation_key($association))) {
+                continue;
+            }
             $associationOptions[$association] = $association;
             
         }
@@ -161,6 +165,11 @@ class signup_subscriptions_form1 extends \moodleform {
         
         $mform->hideIf('alternative_membership_associate', 'alternative_membership_option', 'neq', 'affiliatefederation');
 
+        // Consent to share the member's name with their national association (federation and affiliate federation).
+        $mform->addElement('checkbox', 'federation_consent', '', get_string('federationconsent', 'auth_apoa'));
+        $mform->hideIf('federation_consent', 'alternative_membership');
+        $mform->hideIf('federation_consent', 'alternative_membership_option', 'eq', '0');
+
         $this->set_display_vertical();
 
         $buttonarray=array();
@@ -183,10 +192,16 @@ class signup_subscriptions_form1 extends \moodleform {
                 if(!$data['alternative_membership_federation']) {
                     $errors['alternative_membership_elements'] = get_string('federationnotselected', 'auth_apoa');
                 }
+                if(empty($data['federation_consent'])) {
+                    $errors['federation_consent'] = get_string('federationconsentrequired', 'auth_apoa');
+                }
             }
             else if ($data['alternative_membership_option'] == 'affiliatefederation') {
                 if(!$data['alternative_membership_associate']) {
                     $errors['alternative_membership_elements'] = get_string('associationnotselected', 'auth_apoa');
+                }
+                if(empty($data['federation_consent'])) {
+                    $errors['federation_consent'] = get_string('federationconsentrequired', 'auth_apoa');
                 }
             }
             else{

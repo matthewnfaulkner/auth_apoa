@@ -32,15 +32,33 @@
 
   class federationfellow extends \auth_apoa\membershipcategory\membership_category {
 
+    /** @var string federation type, a key of auth_apoa_federation_types() */
+    protected string $federationtype = 'federation';
 
     public function __construct(){
-      $this->category = 'Federation Fellow';
+      $types = auth_apoa_federation_types();
+      $this->category = $types[$this->federationtype]['category'];
       parent::__construct($this->category);
+    }
+
+    /**
+     * Shortname of the profile field holding the organisation (federation or association).
+     */
+    protected function profilefield(): string {
+      return auth_apoa_federation_types()[$this->federationtype]['profilefield'];
+    }
+
+    /**
+     * Prefix of this type's settings, e.g. federationemail<key>.
+     */
+    protected function settingprefix(): string {
+      return auth_apoa_federation_types()[$this->federationtype]['prefix'];
     }
     
     public function extend_update_form(\MoodleQuickForm $mform, $insertbefore)
     {
-      $profilefederation = profile_get_custom_field_data_by_shortname('federation');
+      $profilefederation = profile_get_custom_field_data_by_shortname($this->profilefield());
+      $elementname = 'profile_field_' . $this->profilefield();
 
       $federations = explode("\n", $profilefederation->param1);
 
@@ -49,14 +67,14 @@
       $elements = [];
 
       $elements[] = $mform->createElement('header', 'federationheading', get_string('categoryextensionheading', 'auth_apoa', $this->category));
-      $elements[] = $mform->createElement('select', 'profile_field_federation', $profilefederation->name, $withkeys);
+      $elements[] = $mform->createElement('select', $elementname, $profilefederation->name, $withkeys);
 
       foreach($elements as &$element){
           $mform->insertElementBefore($element, $insertbefore);
       }
 
       
-      $mform->addRule('profile_field_federation', 'Please Select a Country', 'required');
+      $mform->addRule($elementname, 'Please Select a Country', 'required');
 
       $mform->addElement('static', 'federationapprovaldescription', get_string('federationapprovaldescription', 'auth_apoa'));
 
@@ -68,8 +86,9 @@
     public function validation($data, $files){
       $errors = [];
 
-      if($data['profile_field_federation'] == 0){
-        $errors['profile_field_federation'] = get_string('selectfederation', 'auth_apoa');
+      $elementname = 'profile_field_' . $this->profilefield();
+      if(empty($data[$elementname])){
+        $errors[$elementname] = get_string('selectfederation', 'auth_apoa');
       }
       
       return $errors;
@@ -86,13 +105,16 @@
             $DB->delete_records('auth_apoa_membershipchanges', array('userid' => $user->id));
         }
 
+        $organisation = $formdata->{'profile_field_' . $this->profilefield()} ?? '';
+        $prefix = $this->settingprefix();
+
         $secret = random_string(15);
         $newapproval = new \stdClass();
         $newapproval->userid = $user->id;
         $newapproval->newcategory = $this->category;
         $newapproval->timecreated = time();
         $newapproval->approved = $this->approve();
-        $newapproval->extradata = $formdata->profile_field_federation;
+        $newapproval->extradata = $organisation;
         $newapproval->amendmentcomments = get_string('membershipchangednotapproved', 'auth_apoa');
         if(isset($formdata->previouscategory)){
           $newapproval->previouscategory = $formdata->previouscategory;
@@ -105,13 +127,12 @@
             $newapproval->id = $inserted;
             if(!$this->approve()){
 
-              if($formdata->profile_field_federation){
+              if($organisation){
                 if($feduser = $DB->get_record('auth_apoa_federation_members', array('email' => $user->email))) {
-                    if($formdata->profile_field_federation == $feduser->federation) {
+                    if($organisation == $feduser->federation) {
                       if($feduser && ($feduser->expires > time() || $feduser->expires ==0)){
                         $newapproval->approved = true;
                         $newapproval->amendmentcomments = get_string('membershipchangedapproved', 'auth_apoa');
-                        $formattedfederation = strtolower(preg_replace('/[^A-Za-z]/', '', $formdata->profile_field_federation));
                         $DB->update_record('auth_apoa_membershipchanges', $newapproval);
                         return 1;
                       }
@@ -124,15 +145,20 @@
                 }
               }
               $authplugin = get_auth_plugin('apoa');
-              $formattedfederation = strtolower(preg_replace('/[^A-Za-z]/', '', $formdata->profile_field_federation));
+              $formattedfederation = auth_apoa_federation_key($organisation);
 
-              if(get_config('auth_apoa', 'federationemail'.$formattedfederation)){
-                $authplugin->membership_category_send_confirmation_email_to_federation($user, $formattedfederation, null, $inserted, $secret);
-                $newapproval->approved = null;
+              $federationemailed = (bool)get_config('auth_apoa', $prefix . 'email' . $formattedfederation);
+              if($federationemailed){
+                $authplugin->membership_category_send_confirmation_email_to_federation($user, $formattedfederation, null, $inserted, $secret, $prefix);
                 $newapproval->amendmentcomments = get_string('pendingfederationapproval', 'auth_apoa');
-                $DB->update_record('auth_apoa_membershipchanges', $newapproval);
-                return 0;
+              } else {
+                // No national association contact: leave pending for APOA staff to approve.
+                $newapproval->amendmentcomments = get_string('pendingapoaapproval', 'auth_apoa');
               }
+              $newapproval->approved = null;
+              $DB->update_record('auth_apoa_membershipchanges', $newapproval);
+              auth_apoa_notify_new_approval_request($user, $newapproval, $federationemailed);
+              return 0;
              
             }
         }
