@@ -90,6 +90,7 @@ Rejecting will decline their request to join the APOA as a federation member, an
 $string['federationrejected'] = 'Thank you. The request from {$a} has been rejected and they have been notified.';
 $string['federationrejectedcomment'] = 'Rejected by the national association';
 $string['federationrejectedreason'] = 'Your national association did not confirm that you are a member of their organisation.';
+$string['federationconfirmnotfoundtitle'] = 'Request not found';
 $string['federationrejectnotfound'] = 'This request could not be found, or it has already been confirmed or rejected.';
 $string['federationemailconfirmationresend'] = 'Resend federation confirmation email';
 $string['federationemailconfirmationsubject'] = '{$a}: federation membership confirmation';

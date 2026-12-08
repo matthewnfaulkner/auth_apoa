@@ -63,12 +63,12 @@ if (!empty($data) || (!empty($p) && !empty($s))) {
         exit;
 
     }else {
-        $PAGE->navbar->add(get_string("cantconfirm"));
-        $PAGE->set_title(get_string("cantconfirm"));
+        $PAGE->navbar->add(get_string('federationconfirmnotfoundtitle', 'auth_apoa'));
+        $PAGE->set_title(get_string('federationconfirmnotfoundtitle', 'auth_apoa'));
         $PAGE->set_heading($COURSE->fullname);
         echo $OUTPUT->header();
         echo $OUTPUT->box_start('generalbox centerpara boxwidthnormal boxaligncenter');
-        echo "<p>".get_string("cantconfirm")."</p>\n";
+        echo "<p>".get_string('federationrejectnotfound', 'auth_apoa')."</p>\n";
         echo $OUTPUT->box_end();
         echo $OUTPUT->footer();
         exit;
