@@ -423,6 +423,7 @@ function send_federation_confirm_to_user($user) {
 
         $text = clone($data);
         $text->button = $data->link;
+        $text->life = get_string('federationemaillife', 'auth_apoa');
         $text->rejectsection = $hasreject
             ? get_string('federationemailrejectsection', 'auth_apoa', (object)['rejectbutton' => $data->rejectlink])
             : '';
@@ -433,11 +434,13 @@ function send_federation_confirm_to_user($user) {
         $tokens = [
             '{{federationname}}' => '<strong>' . s($data->federationname) . '</strong>',
             '{{fullname}}' => '<strong>' . s($data->fullname) . '</strong>',
+            '{{life}}' => '<strong>' . get_string('federationemaillife', 'auth_apoa') . '</strong>',
             '{{button}}' => $this->email_button($data->link,
                 get_string('federationemailconfirmationbutton', 'auth_apoa'), '#336667'),
         ];
         $html = clone($data);
         $html->fullname = '{{fullname}}';
+        $html->life = '{{life}}';
         $html->federationname = '{{federationname}}';
         $html->button = '{{button}}';
         $html->rejectsection = '';

@@ -66,7 +66,7 @@ The following individual:
 
 has requested to join the APOA as a federation member by virtue of being a member of your organisation.
 
-Can you please confirm whether this individual is a member of your organisation and, if they are, click the button below.
+Can you please confirm whether this individual is a {$a->life} member of your organisation and, if they are, click the button below.
 
 {$a->button}
 
@@ -74,6 +74,7 @@ This will confirm their membership of the Asia Pacific Orthopaedic Association a
 {$a->rejectsection}
 If you need help, please contact the site administrator,
 {$a->admin}';
+$string['federationemaillife'] = 'Life';
 $string['federationemailconfirmationbutton'] = 'Confirm Federation Member';
 $string['federationemailrejectbutton'] = 'Reject Request';
 $string['federationemailrejectsection'] = '
