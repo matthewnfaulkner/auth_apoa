@@ -376,6 +376,11 @@ function send_federation_confirm_to_user($user) {
         $data->federationname = $this->get_federation_name($federation);
         $subject = get_string('federationemailconfirmationsubject', 'auth_apoa', format_string($site->fullname));
 
+        // Never email the national association without the member's consent.
+        if (!self::has_federation_consent($user)) {
+            return false;
+        }
+
         if(!$federationemail = get_config('auth_apoa', 'federationemail'.$federation)){
             throw new \moodle_exception('auth_emailnofederationemail', 'auth_apoa');
         }
@@ -474,6 +479,21 @@ function send_federation_confirm_to_user($user) {
     }
 
     /**
+     * Whether the member has consented to the APOA sharing their name with their national association.
+     *
+     * No email about a member may be sent to a national association without this consent.
+     *
+     * @param stdClass $user
+     * @return bool
+     */
+    public static function has_federation_consent($user): bool {
+        if (empty($user->id)) {
+            return false;
+        }
+        return !empty(get_user_preferences('auth_apoa_federation_consent', null, $user->id));
+    }
+
+    /**
      * Display name of a federation or affiliate federation: its <type>name<key> setting if set,
      * otherwise the option from its profile field (e.g. "Australia").
      *
@@ -532,6 +552,11 @@ function send_federation_confirm_to_user($user) {
         $data->fullname  = fullname($user);
         $data->federationname = $this->get_federation_name($federation, $type);
         $subject = get_string('federationemailconfirmationsubject', 'auth_apoa', format_string($site->fullname));
+
+        // Never email the national association without the member's consent.
+        if (!self::has_federation_consent($user)) {
+            return false;
+        }
 
         if(!$federationemail = get_config('auth_apoa', $type . 'email' . $federation)){
             return;
@@ -596,6 +621,13 @@ function email_to_federation($user, $to,  $from, $subject, $messagetext, $messag
 
     if (empty($to)) {
         debugging('Can not send email to federation without email: '.$user->id, DEBUG_DEVELOPER);
+        return false;
+    }
+
+    // Never email anything about a member to a national association without their consent.
+    if (!self::has_federation_consent($user)) {
+        debugging('email_to_federation: User ' . $user->id . ' has not consented to their name being shared. Not sending.',
+            DEBUG_DEVELOPER);
         return false;
     }
 

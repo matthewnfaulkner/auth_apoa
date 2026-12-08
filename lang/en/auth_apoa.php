@@ -297,6 +297,7 @@ $string['syncfederationmembers'] = 'Synchronize federation members with apoaonli
 $string['membershipchangednotapproved'] = 'Membership Category change to federation member denied, no record of user in federation members';
 $string['membershipchangedapproved'] = 'Membership Category changed to federation fellow successfully';
 $string['pendingapoaapproval'] = 'Membership Category change pending approval by APOA (no national association contact set)';
+$string['pendingapoaapprovalnoconsent'] = 'Membership Category change pending approval by APOA (member has not consented to their name being shared with their national association)';
 $string['messageprovider:new_approval_request'] = 'New membership approval request';
 $string['membershipchangerequests'] = 'Membership change requests';
 $string['newapprovalrequestsubject'] = 'New membership approval request: {$a->fullname} ({$a->category})';

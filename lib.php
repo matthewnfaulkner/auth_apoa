@@ -446,9 +446,13 @@ function auth_apoa_notify_new_approval_request($user, $request, $federationemail
     $a->email = $user->email;
     $a->category = $request->newcategory;
     $a->extradata = $request->extradata ?? '';
-    $a->status = $federationemailed
-        ? get_string('pendingfederationapproval', 'auth_apoa')
-        : get_string('pendingapoaapproval', 'auth_apoa');
+    if (!empty($request->amendmentcomments)) {
+        $a->status = $request->amendmentcomments;
+    } else {
+        $a->status = $federationemailed
+            ? get_string('pendingfederationapproval', 'auth_apoa')
+            : get_string('pendingapoaapproval', 'auth_apoa');
+    }
     $a->url = $url->out(false);
 
     foreach ($recipients as $recipient) {

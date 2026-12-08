@@ -158,13 +158,18 @@
               $authplugin = get_auth_plugin('apoa');
               $formattedfederation = auth_apoa_federation_key($organisation);
 
-              $federationemailed = (bool)get_config('auth_apoa', $prefix . 'email' . $formattedfederation);
+              // Only email the national association if it has a contact and the member has consented.
+              $federationemailed = (bool)get_config('auth_apoa', $prefix . 'email' . $formattedfederation)
+                  && \auth_plugin_apoa::has_federation_consent($user);
               if($federationemailed){
                 $authplugin->membership_category_send_confirmation_email_to_federation($user, $formattedfederation, null, $inserted, $secret, $prefix);
                 $newapproval->amendmentcomments = get_string('pendingfederationapproval', 'auth_apoa');
               } else {
-                // No national association contact: leave pending for APOA staff to approve.
-                $newapproval->amendmentcomments = get_string('pendingapoaapproval', 'auth_apoa');
+                // No national association contact, or no consent: leave pending for APOA staff to approve.
+                $hascontact = (bool)get_config('auth_apoa', $prefix . 'email' . $formattedfederation);
+                $newapproval->amendmentcomments = $hascontact
+                    ? get_string('pendingapoaapprovalnoconsent', 'auth_apoa')
+                    : get_string('pendingapoaapproval', 'auth_apoa');
               }
               $newapproval->approved = null;
               $DB->update_record('auth_apoa_membershipchanges', $newapproval);
