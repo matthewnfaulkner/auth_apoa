@@ -71,13 +71,26 @@ Can you please confirm whether this individual is a member of your organisation 
 {$a->button}
 
 This will confirm their membership of the Asia Pacific Orthopaedic Association as a Federation member.
-
-If the button doesn\'t work, copy and paste this address into the address bar of your web browser:
-{$a->link}
-
+{$a->rejectsection}
 If you need help, please contact the site administrator,
 {$a->admin}';
 $string['federationemailconfirmationbutton'] = 'Confirm Federation Member';
+$string['federationemailrejectbutton'] = 'Reject Request';
+$string['federationemailrejectsection'] = '
+If this individual is not a member of your organisation, please click the button below instead.
+
+{$a->rejectbutton}
+
+This will reject their request, and they will be told that your organisation did not confirm their membership.
+';
+$string['federationreject'] = 'Reject membership request';
+$string['federationrejectconfirm'] = 'Are you sure {$a->fullname} is not a member of {$a->federationname}?
+
+Rejecting will decline their request to join the APOA as a federation member, and they will be told that your organisation did not confirm their membership.';
+$string['federationrejected'] = 'Thank you. The request from {$a} has been rejected and they have been notified.';
+$string['federationrejectedcomment'] = 'Rejected by the national association';
+$string['federationrejectedreason'] = 'Your national association did not confirm that you are a member of their organisation.';
+$string['federationrejectnotfound'] = 'This request could not be found, or it has already been confirmed or rejected.';
 $string['federationemailconfirmationresend'] = 'Resend federation confirmation email';
 $string['federationemailconfirmationsubject'] = '{$a}: federation membership confirmation';
 $string['federationemailconfirmsent'] = '<p>An email should have been sent to your federations email at <b>{$a}</b></p>

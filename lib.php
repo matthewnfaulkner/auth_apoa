@@ -366,6 +366,60 @@ function approve_membership_category($requestid, $secret){
 }
 
 /**
+ * Get a pending membership change request by id and secret, as used in the national association's email links.
+ *
+ * @param int $requestid
+ * @param string $secret
+ * @return stdClass|false
+ */
+function auth_apoa_get_pending_request($requestid, $secret) {
+    global $DB;
+
+    if (empty($requestid) || empty($secret)) {
+        return false;
+    }
+    return $DB->get_record('auth_apoa_membershipchanges',
+        ['id' => $requestid, 'secret' => $secret, 'approved' => null]);
+}
+
+/**
+ * Reject a pending membership change request from the national association's email link.
+ *
+ * Does the same as denying it on the membership change requests page: the member's previous
+ * category is restored and they are notified.
+ *
+ * @param int $requestid
+ * @param string $secret
+ * @return int the member's user id, or 0 if there is no such pending request
+ */
+function reject_membership_category($requestid, $secret) {
+    global $DB;
+
+    if (!$request = auth_apoa_get_pending_request($requestid, $secret)) {
+        return 0;
+    }
+
+    $reason = get_string('federationrejectedreason', 'auth_apoa');
+
+    $user = get_complete_user_data('id', $request->userid);
+    $user->profile_field_membership_category          = $request->previouscategory;
+    $user->profile_field_membership_category_approved = $request->previouslyapproved;
+    profile_save_data($user);
+
+    $request->approved = 0;
+    $request->amendmentcomments = get_string('federationrejectedcomment', 'auth_apoa');
+    $DB->update_record('auth_apoa_membershipchanges', $request);
+
+    auth_apoa_notify_membership_category_processed($user->id, [
+        'category' => $request->newcategory,
+        'oldcategory' => $request->previouscategory,
+        'reason' => $reason,
+    ], MEMBERSHIP_DENIED);
+
+    return $user->id;
+}
+
+/**
  * Notify membership approvers that a new approval request is waiting.
  *
  * Recipients are users with tool/apoausers:approvemembershipchanges in the system context;
@@ -441,7 +495,7 @@ function auth_apoa_notify_membership_category_processed($userto, $resultdata, $r
     switch($result){
         case MEMBERSHIP_DENIED:
             $eventdata->subject = get_string('membershipcategorydeniedsubject', 'auth_apoa');
-            $message = get_string('membershipcategoryapproved', 'auth_apoa', $resulttostring);
+            $message = get_string('membershipcategorydenied', 'auth_apoa', $resulttostring);
             break;
         case MEMBERSHIP_APPROVED:
             $eventdata->subject = get_string('membershipcategoryapprovedsubject', 'auth_apoa');

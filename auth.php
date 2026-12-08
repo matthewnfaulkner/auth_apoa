@@ -409,24 +409,23 @@ function send_federation_confirm_to_user($user) {
     }
 
     /**
-     * Display name of a federation or affiliate federation: its <type>name<key> setting if set,
-     * otherwise the option from its profile field (e.g. "Australia").
-     *
-     * @param string $federation formatted key, e.g. "australia"
-     * @param string $type key of auth_apoa_federation_types()
-     * @return string
-     */
-    /**
      * Plain text and HTML bodies of the federation confirmation email.
      *
-     * In the HTML version the federation name is bold on its own line and the link is a button.
+     * In the HTML version the federation and member names are bold on their own lines and the links
+     * are buttons. If $data->rejectlink is set, a reject section is added as well.
      *
-     * @param stdClass $data string data; needs sitename, admin, fullname, federationname and link
+     * @param stdClass $data string data; needs sitename, admin, fullname, federationname and link,
+     *      and optionally rejectlink
      * @return string[] [plain text, html]
      */
     function federation_confirmation_email_bodies($data) {
+        $hasreject = !empty($data->rejectlink);
+
         $text = clone($data);
         $text->button = $data->link;
+        $text->rejectsection = $hasreject
+            ? get_string('federationemailrejectsection', 'auth_apoa', (object)['rejectbutton' => $data->rejectlink])
+            : '';
         $message = get_string('federationemailconfirmation', 'auth_apoa', $text);
 
         // text_to_html() drops line breaks next to HTML tags, so convert with plain tokens first
@@ -434,27 +433,51 @@ function send_federation_confirm_to_user($user) {
         $tokens = [
             '{{federationname}}' => '<strong>' . s($data->federationname) . '</strong>',
             '{{fullname}}' => '<strong>' . s($data->fullname) . '</strong>',
-            '{{link}}' => html_writer::link($data->link, s($data->link)),
-            // Table-based button so it renders in Outlook as well as other mail clients.
-            '{{button}}' => '<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px 0;"><tr>'
-                . '<td style="border-radius:4px;background-color:#336667;">'
-                . '<a href="' . s($data->link) . '" target="_blank" style="display:inline-block;padding:12px 24px;'
-                . 'font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;'
-                . 'text-decoration:none;border-radius:4px;">'
-                . get_string('federationemailconfirmationbutton', 'auth_apoa') . '</a>'
-                . '</td></tr></table>',
+            '{{button}}' => $this->email_button($data->link,
+                get_string('federationemailconfirmationbutton', 'auth_apoa'), '#336667'),
         ];
         $html = clone($data);
         $html->fullname = '{{fullname}}';
         $html->federationname = '{{federationname}}';
-        $html->link = '{{link}}';
         $html->button = '{{button}}';
+        $html->rejectsection = '';
+        if ($hasreject) {
+            $tokens['{{rejectbutton}}'] = $this->email_button($data->rejectlink,
+                get_string('federationemailrejectbutton', 'auth_apoa'), '#b02a37');
+            $html->rejectsection = get_string('federationemailrejectsection', 'auth_apoa',
+                (object)['rejectbutton' => '{{rejectbutton}}']);
+        }
         $messagehtml = text_to_html(get_string('federationemailconfirmation', 'auth_apoa', $html), false, false, true);
         $messagehtml = strtr($messagehtml, $tokens);
 
         return [$message, $messagehtml];
     }
 
+    /**
+     * A link styled as a button for HTML email. Table based so it renders in Outlook as well as other mail clients.
+     *
+     * @param string $url
+     * @param string $label
+     * @param string $colour background colour
+     * @return string
+     */
+    protected function email_button($url, $label, $colour) {
+        return '<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px 0;"><tr>'
+            . '<td style="border-radius:4px;background-color:' . $colour . ';">'
+            . '<a href="' . s($url) . '" target="_blank" style="display:inline-block;padding:12px 24px;'
+            . 'font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;'
+            . 'text-decoration:none;border-radius:4px;">' . s($label) . '</a>'
+            . '</td></tr></table>';
+    }
+
+    /**
+     * Display name of a federation or affiliate federation: its <type>name<key> setting if set,
+     * otherwise the option from its profile field (e.g. "Australia").
+     *
+     * @param string $federation formatted key, e.g. "australia"
+     * @param string $type key of auth_apoa_federation_types()
+     * @return string
+     */
     function get_federation_name($federation, $type = 'federation') {
         global $CFG;
         require_once($CFG->dirroot . '/auth/apoa/lib.php');
@@ -530,6 +553,8 @@ function send_federation_confirm_to_user($user) {
         $username = str_replace('.', '%2E', $username);
 
         $data->link = $confirmationpath . ( $hasquerystring ? '&' : '?') . 'data='. $secret .'/'. $requestid;
+        $rejecturl = new moodle_url('/auth/apoa/rejectmembershipcategory.php');
+        $data->rejectlink = $rejecturl->out(false) . '?data=' . $secret . '/' . $requestid;
 
         [$message, $messagehtml] = $this->federation_confirmation_email_bodies($data);
 
