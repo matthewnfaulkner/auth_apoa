@@ -76,6 +76,9 @@
       
       $mform->addRule($elementname, 'Please Select a Country', 'required');
 
+      // Consent to share the member's name with their national association, as on the signup form.
+      $mform->addElement('checkbox', 'federation_consent', '', get_string('federationconsent', 'auth_apoa'));
+
       $mform->addElement('static', 'federationapprovaldescription', get_string('federationapprovaldescription', 'auth_apoa'));
 
       $mform->addElement('submit', 'submitbutton', get_string('updatemembershipcategory', 'auth_apoa'));
@@ -90,6 +93,9 @@
       if(empty($data[$elementname])){
         $errors[$elementname] = get_string('selectfederation', 'auth_apoa');
       }
+      if(empty($data['federation_consent'])){
+        $errors['federation_consent'] = get_string('federationconsentrequired', 'auth_apoa');
+      }
       
       return $errors;
     }
@@ -103,6 +109,11 @@
 
         if($DB->get_record('auth_apoa_membershipchanges', array('userid' => $user->id))){
             $DB->delete_records('auth_apoa_membershipchanges', array('userid' => $user->id));
+        }
+
+        // Record consent to share their name with the national association (time given).
+        if(!empty($formdata->federation_consent)){
+          set_user_preference('auth_apoa_federation_consent', time(), $user);
         }
 
         $organisation = $formdata->{'profile_field_' . $this->profilefield()} ?? '';
