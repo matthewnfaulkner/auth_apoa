@@ -52,13 +52,18 @@ if (!empty($data) || (!empty($p) && !empty($s))) {
     $confirmed = approve_membership_category($requestid, $requestsecret);
 
     if ($confirmed) {
-        $PAGE->navbar->add(get_string("confirmed"));
-        $PAGE->set_title(get_string("confirmed"));
+        $member = core_user::get_user($confirmed);
+        $PAGE->navbar->add(get_string('federationmemberapproved', 'auth_apoa'));
+        $PAGE->set_title(get_string('federationmemberapproved', 'auth_apoa'));
         $PAGE->set_heading($COURSE->fullname);
         echo $OUTPUT->header();
+        // Fill most of the screen so the footer is not halfway up the page.
+        echo html_writer::start_div('d-flex flex-column justify-content-center py-5', ['style' => 'min-height: 60vh;']);
+        echo $OUTPUT->heading(get_string('federationmemberapproved', 'auth_apoa'));
         echo $OUTPUT->box_start('generalbox centerpara boxwidthnormal boxaligncenter');
-        echo "<p>".get_string("confirmed")."</p>\n";
+        echo "<p>".get_string('federationconfirmed', 'auth_apoa', s(fullname($member)))."</p>\n";
         echo $OUTPUT->box_end();
+        echo html_writer::end_div();
         echo $OUTPUT->footer();
         exit;
 
@@ -67,9 +72,12 @@ if (!empty($data) || (!empty($p) && !empty($s))) {
         $PAGE->set_title(get_string('federationconfirmnotfoundtitle', 'auth_apoa'));
         $PAGE->set_heading($COURSE->fullname);
         echo $OUTPUT->header();
+        // Fill most of the screen so the footer is not halfway up the page.
+        echo html_writer::start_div('d-flex flex-column justify-content-center py-5', ['style' => 'min-height: 60vh;']);
         echo $OUTPUT->box_start('generalbox centerpara boxwidthnormal boxaligncenter');
         echo "<p>".get_string('federationrejectnotfound', 'auth_apoa')."</p>\n";
         echo $OUTPUT->box_end();
+        echo html_writer::end_div();
         echo $OUTPUT->footer();
         exit;
     }

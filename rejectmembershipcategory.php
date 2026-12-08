@@ -37,7 +37,7 @@ $requestid = clean_param($requestid, PARAM_INT);
 $url = new moodle_url('/auth/apoa/rejectmembershipcategory.php', ['data' => $data]);
 $PAGE->set_url($url);
 $PAGE->set_context(context_system::instance());
-$PAGE->set_pagelayout('login');
+$PAGE->set_pagelayout('base');
 $PAGE->set_title(get_string('federationreject', 'auth_apoa'));
 $PAGE->set_heading($SITE->fullname);
 
@@ -45,7 +45,10 @@ $request = auth_apoa_get_pending_request($requestid, $secret);
 
 if (!$request) {
     echo $OUTPUT->header();
+    // Fill most of the screen so the footer is not halfway up the page.
+    echo html_writer::start_div('d-flex flex-column justify-content-center py-5', ['style' => 'min-height: 60vh;']);
     echo $OUTPUT->notification(get_string('federationrejectnotfound', 'auth_apoa'), 'info');
+    echo html_writer::end_div();
     echo $OUTPUT->footer();
     exit;
 }
@@ -55,7 +58,10 @@ $member = core_user::get_user($request->userid, '*', MUST_EXIST);
 if (data_submitted() && confirm_sesskey()) {
     reject_membership_category($requestid, $secret);
     echo $OUTPUT->header();
+    // Fill most of the screen so the footer is not halfway up the page.
+    echo html_writer::start_div('d-flex flex-column justify-content-center py-5', ['style' => 'min-height: 60vh;']);
     echo $OUTPUT->notification(get_string('federationrejected', 'auth_apoa', fullname($member)), 'success');
+    echo html_writer::end_div();
     echo $OUTPUT->footer();
     exit;
 }
@@ -74,7 +80,12 @@ $rejectbutton = new single_button(new moodle_url($url, ['sesskey' => sesskey()])
     get_string('federationemailrejectbutton', 'auth_apoa'), 'post', single_button::BUTTON_DANGER);
 
 echo $OUTPUT->header();
+
+// Fill most of the screen so the footer is not halfway up the page.
+
+echo html_writer::start_div('d-flex flex-column justify-content-center py-5', ['style' => 'min-height: 60vh;']);
 echo $OUTPUT->heading(get_string('federationreject', 'auth_apoa'));
 echo html_writer::div(format_text(get_string('federationrejectconfirm', 'auth_apoa', $a), FORMAT_MOODLE), 'mb-3');
 echo $OUTPUT->render($rejectbutton);
+echo html_writer::end_div();
 echo $OUTPUT->footer();
