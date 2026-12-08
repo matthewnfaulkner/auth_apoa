@@ -400,8 +400,7 @@ function send_federation_confirm_to_user($user) {
 
         $data->link = $confirmationpath . ( $hasquerystring ? '&' : '?') . 'data='. $user->secret .'/'. $username;
 
-        $message     = get_string('federationemailconfirmation', 'auth_apoa', $data);
-        $messagehtml = text_to_html(get_string('federationemailconfirmation', 'auth_apoa', $data), false, false, true);
+        [$message, $messagehtml] = $this->federation_confirmation_email_bodies($data);
 
         // Directly email rather than using the messaging system to ensure its not routed to a popup or jabber.
         $sent = $this->email_to_federation($user, $federationemail, $supportuser, $subject, $message, $messagehtml);
@@ -417,6 +416,45 @@ function send_federation_confirm_to_user($user) {
      * @param string $type key of auth_apoa_federation_types()
      * @return string
      */
+    /**
+     * Plain text and HTML bodies of the federation confirmation email.
+     *
+     * In the HTML version the federation name is bold on its own line and the link is a button.
+     *
+     * @param stdClass $data string data; needs sitename, admin, fullname, federationname and link
+     * @return string[] [plain text, html]
+     */
+    function federation_confirmation_email_bodies($data) {
+        $text = clone($data);
+        $text->button = $data->link;
+        $message = get_string('federationemailconfirmation', 'auth_apoa', $text);
+
+        // text_to_html() drops line breaks next to HTML tags, so convert with plain tokens first
+        // and swap the HTML in afterwards.
+        $tokens = [
+            '{{federationname}}' => '<strong>' . s($data->federationname) . '</strong>',
+            '{{fullname}}' => '<strong>' . s($data->fullname) . '</strong>',
+            '{{link}}' => html_writer::link($data->link, s($data->link)),
+            // Table-based button so it renders in Outlook as well as other mail clients.
+            '{{button}}' => '<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px 0;"><tr>'
+                . '<td style="border-radius:4px;background-color:#336667;">'
+                . '<a href="' . s($data->link) . '" target="_blank" style="display:inline-block;padding:12px 24px;'
+                . 'font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;'
+                . 'text-decoration:none;border-radius:4px;">'
+                . get_string('federationemailconfirmationbutton', 'auth_apoa') . '</a>'
+                . '</td></tr></table>',
+        ];
+        $html = clone($data);
+        $html->fullname = '{{fullname}}';
+        $html->federationname = '{{federationname}}';
+        $html->link = '{{link}}';
+        $html->button = '{{button}}';
+        $messagehtml = text_to_html(get_string('federationemailconfirmation', 'auth_apoa', $html), false, false, true);
+        $messagehtml = strtr($messagehtml, $tokens);
+
+        return [$message, $messagehtml];
+    }
+
     function get_federation_name($federation, $type = 'federation') {
         global $CFG;
         require_once($CFG->dirroot . '/auth/apoa/lib.php');
@@ -493,8 +531,7 @@ function send_federation_confirm_to_user($user) {
 
         $data->link = $confirmationpath . ( $hasquerystring ? '&' : '?') . 'data='. $secret .'/'. $requestid;
 
-        $message     = get_string('federationemailconfirmation', 'auth_apoa', $data);
-        $messagehtml = text_to_html(get_string('federationemailconfirmation', 'auth_apoa', $data), false, false, true);
+        [$message, $messagehtml] = $this->federation_confirmation_email_bodies($data);
 
         // Directly email rather than using the messaging system to ensure its not routed to a popup or jabber.
         $sent = $this->email_to_federation($user, $federationemail, $supportuser, $subject, $message, $messagehtml);

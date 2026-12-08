@@ -56,24 +56,28 @@ $string['federationemailalreadysent'] = "Your federation has already been notifi
 please allow them time to confirm your membership.";
 $string['federationconfirmed'] = "{$a} has been approved as a federation member of the APOA.";
 $string['federationemailconfirm'] = 'Confirm your account';
-$string['federationemailconfirmation'] = 'This is an automated message from the Asia Pacific Orthopaedic Association to the secretariat of {$a->federation}.
+$string['federationemailconfirmation'] = 'This is an automated message from the Asia Pacific Orthopaedic Association to the secretariat of:
 
-A new account has been requested at \'{$a->sitename}\'
-for {$a->fullname}. They have done so as a member of your federation.
+{$a->federationname}
 
-Can you please confirm this user is a member of your organisation and then please go to this web address:
+The following individual:
 
-<a href="{$a->link}"> Confirm Federation Member</a>
+{$a->fullname}
+
+has requested to join the APOA as a federation member by virtue of being a member of your organisation.
+
+Can you please confirm whether this individual is a member of your organisation and, if they are, click the button below.
+
+{$a->button}
 
 This will confirm their membership of the Asia Pacific Orthopaedic Association as a Federation member.
 
-In most mail programs, this should appear as a blue link
-which you can just click on.  If that doesn\'t work,
-then cut and paste the address into the address
-line at the top of your web browser window.
+If the button doesn\'t work, copy and paste this address into the address bar of your web browser:
+{$a->link}
 
 If you need help, please contact the site administrator,
 {$a->admin}';
+$string['federationemailconfirmationbutton'] = 'Confirm Federation Member';
 $string['federationemailconfirmationresend'] = 'Resend federation confirmation email';
 $string['federationemailconfirmationsubject'] = '{$a}: federation membership confirmation';
 $string['federationemailconfirmsent'] = '<p>An email should have been sent to your federations email at <b>{$a}</b></p>

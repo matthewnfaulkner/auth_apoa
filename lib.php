@@ -358,7 +358,8 @@ function approve_membership_category($requestid, $secret){
         profile_save_data($user);   
         $requestrecord->approved = 1;
         $DB->update_record('auth_apoa_membershipchanges', $requestrecord);
-        auth_apoa_notify_membership_category_approved($user->id);
+        auth_apoa_notify_membership_category_processed($user->id,
+            ['category' => $requestrecord->newcategory], MEMBERSHIP_APPROVED);
         return $user->id;
     }
     return 0;
