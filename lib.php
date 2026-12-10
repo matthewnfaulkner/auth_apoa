@@ -490,11 +490,17 @@ function auth_apoa_notify_membership_category_processed($userto, $resultdata, $r
     $eventdata->courseid         = 1;
     $eventdata->component        = 'auth_apoa';
     $eventdata->name             = 'membership_change_notification';
+    // Callers pass a user id; message_send() accepts either, but we need the record for the user's language below.
+    if (!is_object($userto)) {
+        $userto = core_user::get_user($userto, '*', MUST_EXIST);
+    }
     $eventdata->userto           = $userto;
     $eventdata->userfrom         = core_user::get_support_user();
     $message = '';
 
     $resulttostring = (object)$resultdata;
+    $resulttostring->profileurl = (new moodle_url('/user/profile.php', ['id' => $userto->id]))->out(false);
+    $resulttostring->updateurl = (new moodle_url('/auth/apoa/updatemembershipcategory.php'))->out(false);
     
     switch($result){
         case MEMBERSHIP_DENIED:

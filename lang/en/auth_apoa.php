@@ -206,17 +206,18 @@ $string['waves'] = 'WAVES';
 $string['apoa'] = 'APOA';
 
 
-$string['membershipcategoryapproved'] = 'Your request to change membershipcategory to {$a->category} has been approved';
+$string['membershipcategoryapproved'] = '<p>Your request to change your membership category to {$a->category} has been approved.</p>
+<p><a href="{$a->profileurl}">View your profile</a></p>';
 $string['membershipcategoryapprovedsubject'] = "Your membership category has been approved";
 
-$string['membershipcategorydenied'] = 'Your request to change membershipcategory to {$a->category} has been denied. 
+$string['membershipcategorydenied'] = 'Your request to change your membership category to {$a->category} has been denied. 
 Your membership category has been restored to {$a->oldcategory}. 
 The reason your membership category change was denied was: {$a->reason}';
 
 $string['membershipcategorydeniedsubject'] = "Your membership category has been denied";
 
-$string['membershipcategoryamended'] = 'Your request to change membershipcategory to {$a} requires the following amendments:
-{$a->reason}. <a href="/auth/apoa/updatemembershipcategory.php">Click Here</a> to make your amendments.';
+$string['membershipcategoryamended'] = 'Your request to change your membership category to {$a->category} requires the following amendments:
+{$a->reason}. <a href="{$a->updateurl}">Click Here</a> to make your amendments.';
 $string['membershipcategoryamendedsubject'] = "Your membership category request requires amendments";
 
 
